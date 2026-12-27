@@ -19,7 +19,7 @@ jobs:
   native:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -48,7 +48,36 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
+        with:
+          pattern: still-*
       - run: for d in still-*; do chmod +x "$d"/still-* && (cd "$d" && zip -q "../$d.zip" *); done
       - run: gh release create "$GITHUB_REF_NAME" still-*.zip --title "$GITHUB_REF_NAME" --generate-notes -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # On its own, because GitHub may take hours to lend a Mac: the others don't wait for it.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo build -p still-desktop --release --locked
+      - run: cargo build -p still-shell --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: target/release/still-desktop
+  release-mac:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: mac
+      - run: chmod +x mac/still-desktop && cd mac && zip -q ../still-macOS-ARM64.zip still-desktop
+      - run: gh release upload "$GITHUB_REF_NAME" still-macOS-ARM64.zip -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
