@@ -8,7 +8,7 @@ Windows, a bar, a menu and four apps, painted pixel by pixel. The same code runs
 ### [▶ Open the desktop](https://theparkoursim-wq.github.io/still-desktop/)
 
 [![test](https://github.com/theparkoursim-wq/still-desktop/actions/workflows/test.yml/badge.svg)](https://github.com/theparkoursim-wq/still-desktop/actions/workflows/test.yml)
-![Rust](https://img.shields.io/badge/Rust-no_unsafe-10233F)
+![Rust](https://img.shields.io/badge/core-no_unsafe-10233F)
 ![page](https://img.shields.io/badge/page-101_KB-B00040)
 ![MIT](https://img.shields.io/badge/license-MIT-10233F)
 
@@ -73,7 +73,7 @@ flowchart TD
 
 1. **No loop.** Most interfaces of this kind redraw on a timer. Here an event comes in, the desktop marks the rectangles it touched, and the host asks for one frame. Then everything sleeps until the next event or the next minute.
 2. **Nothing is painted twice.** Marked rectangles are cut so they never overlap, and whatever lies under a window that hides all of a rectangle is skipped.
-3. **One check holds it together.** The tests make thousands of random clicks, drags, keys and resizes on six kinds of screen. After every step, the picture made of small drawings must be equal, byte for byte, to one drawn from nothing. A forgotten pixel fails the test. It found three bugs while this was being written.
+3. **One check holds it together.** The tests make thousands of random clicks, drags and keys on six kinds of screen, changing its size along the way. After every step, the picture made of small drawings must be equal, byte for byte, to one drawn from nothing. A forgotten pixel fails the test. It found seven bugs while this was being written, one of them a page that froze in a tiny window.
 
 | Folder | |
 |---|---|

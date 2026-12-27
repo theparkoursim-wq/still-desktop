@@ -418,7 +418,8 @@ impl Desk {
             Fit::Left => Rect::new(0, 0, half, d.h),
             Fit::Right => Rect::new(half, 0, d.w - half, d.h),
             Fit::Free => {
-                let (r, keep) = (self.wins[i].rect, self.u(90));
+                let (r, keep, least) = (self.wins[i].rect, self.u(90), self.least(i));
+                let r = Rect::new(r.x, r.y, r.w.max(least.0), r.h.max(least.1));
                 // The title stays in reach whatever happens.
                 Rect::new(r.x.clamp((keep - r.w).min(0), (d.w - keep).max(0)), r.y.clamp(0, (d.h - self.u(TITLE)).max(0)), r.w, r.h)
             }
@@ -484,14 +485,15 @@ impl Desk {
         if !self.wins[i].open {
             let (w, h) = self.apps.get(i).size();
             let d = self.desk();
-            let (w, h) = (self.u(w + 2).min(d.w), self.u(h + TITLE + 1).min(d.h));
+            let least = self.least(i);
+            let (w, h) = (self.u(w + 2).min(d.w).max(least.0), self.u(h + TITLE + 1).min(d.h).max(least.1));
             // Each app has its own corner, so four windows on a big screen don't cover each other.
             let spare = (d.w - self.u(108) - w, d.h - h);
             let step = [(4, 10), (80, 6), (72, 92), (24, 94)][i];
             let x = if spare.0 > 0 { self.u(108) + spare.0 * step.0 / 100 } else { (d.w - w) / 2 };
             let w0 = &mut self.wins[i];
             (w0.open, w0.hidden, w0.fit) = (true, false, Fit::Free);
-            w0.rect = Rect::new(x, spare.1 * step.1 / 100, w, h);
+            w0.rect = Rect::new(x, spare.1.max(0) * step.1 / 100, w, h);
             self.stack.push(i);
             self.dirty.add(self.wins[i].rect);
             self.refit(i);

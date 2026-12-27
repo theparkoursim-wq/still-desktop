@@ -138,7 +138,7 @@ impl App for Calc {
             // Long sums keep their end in sight.
             let mut text = text;
             let room = (area.w - c.u(28)) as f32;
-            while c.width_of(face, size, text) > room {
+            while !text.is_empty() && c.width_of(face, size, text) > room {
                 let mut rest = text.chars();
                 rest.next();
                 text = rest.as_str();

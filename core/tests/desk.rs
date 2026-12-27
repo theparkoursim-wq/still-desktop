@@ -43,7 +43,7 @@ fn same(d: &mut Desk, what: &str) {
 
 /// The promise of the whole project: after anything at all, the small drawings have left exactly
 /// the picture that a full drawing makes. And nothing outside the reported places has changed.
-fn anything(seed: u64, w: i32, h: i32, scale: f32, steps: usize) {
+fn anything(seed: u64, mut w: i32, mut h: i32, scale: f32, steps: usize) {
     let (mut r, mut now) = (Dice(seed * 7919 + 1), NOW);
     let mut d = desk(w, h, scale);
     for i in 0..4 {
@@ -77,6 +77,12 @@ fn anything(seed: u64, w: i32, h: i32, scale: f32, steps: usize) {
                 }
             }
         }
+        if step % 40 == 39 {
+            (w, h) = (1 + r.below(900), 1 + r.below(700));
+            d.resize(w, h, [1.0, 1.25, scale][r.below(3) as usize]);
+            d.frame();
+            same(&mut d, &format!("seed {seed} step {step} (now {w}x{h})"));
+        }
         let before = d.pixels().to_vec();
         let drawn = d.frame().to_vec();
         for (i, (a, b)) in before.iter().zip(d.pixels()).enumerate() {
@@ -87,10 +93,16 @@ fn anything(seed: u64, w: i32, h: i32, scale: f32, steps: usize) {
     }
 }
 
+/// `SEEDS=100-140 cargo test` tries others.
+fn seeds() -> std::ops::Range<u64> {
+    let ends = std::env::var("SEEDS").ok().and_then(|s| s.split_once('-').and_then(|(a, b)| Some(a.parse().ok()?..b.parse().ok()?)));
+    ends.unwrap_or(0..8)
+}
+
 #[test]
 fn small_drawings_add_up_to_a_full_one() {
     std::thread::scope(|s| {
-        for seed in 0..8 {
+        for seed in seeds() {
             s.spawn(move || anything(seed, 640, 480, 1.0, 350));
         }
     });

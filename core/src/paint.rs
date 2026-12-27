@@ -123,7 +123,8 @@ impl Canvas<'_> {
         for c in text.chars() {
             let at = (x * 4.0).round() as i32;
             let (whole, quarter) = (at.div_euclid(4), at.rem_euclid(4));
-            if whole < self.clip.right() {
+            // Some letters reach back to the left of where they start.
+            if whole - (size as i32) < self.clip.right() {
                 self.mask(&fonts.mask(face, size, c, quarter as u8), whole, y, color);
             }
             x += fonts.advance(face, size, c);
@@ -135,10 +136,15 @@ impl Canvas<'_> {
         self.fonts.width(face, size * self.scale, text)
     }
 
-    /// Text in the middle of a rectangle.
+    /// Text in the middle of a rectangle, which it never leaves.
     pub fn label(&mut self, face: Face, size: f32, r: Rect, text: &str, color: u32) {
         let x = r.x as f32 + (r.w as f32 - self.width_of(face, size, text)) / 2.0;
-        self.text(face, size, x, middle(r, size * self.scale), text, color);
+        let clip = self.clip;
+        self.clip = r.meet(clip);
+        if !self.clip.is_empty() {
+            self.text(face, size, x, middle(r, size * self.scale), text, color);
+        }
+        self.clip = clip;
     }
 
     /// Lines drawn on a 24-point square: `(x1, y1, x2, y2)`, with a dot where both ends meet.

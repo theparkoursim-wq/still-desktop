@@ -127,7 +127,12 @@ impl App for Storms {
             State::Lost => "Struck".into(),
             _ => format!("{left} storms left").replace('-', "−"),
         };
-        c.text(Face::Bold, 17.0, (area.x + c.u(12)) as f32, crate::paint::middle(head, 17.0 * c.scale), &say, c.colors.ink);
+        let clip = c.clip;
+        c.clip = Rect::new(area.x, head.y, flag.x - area.x, head.h).meet(clip);
+        if !c.clip.is_empty() {
+            c.text(Face::Bold, 17.0, (area.x + c.u(12)) as f32, crate::paint::middle(head, 17.0 * c.scale), &say, c.colors.ink);
+        }
+        c.clip = clip;
         for (r, name, on) in [(flag, "Flag", self.flagging), (new, "New", false)] {
             let (ink, ground) = if on { (c.colors.paper, c.colors.ink) } else { (c.colors.ink, c.colors.paper) };
             c.fill(r, ground);
