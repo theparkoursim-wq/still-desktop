@@ -397,6 +397,8 @@ pub struct Item {
     pub on: bool,
     /// The memory it uses now, in MB.
     pub using: u64,
+    /// Changing it needs an administrator.
+    pub admin: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -470,13 +472,14 @@ impl Light {
             let knob = Rect::new(w - u(50), r.y + (r.h - u(18)) / 2, u(34), u(18));
             let using = Rect::new(knob.x - u(84), r.y, u(72), r.h);
             let dot = Rect::new(if i.on { knob.right() - u(15) } else { knob.x + u(3) }, knob.y + u(3), u(12), u(12));
+            let name = if i.admin { format!("{} (admin)", i.name) } else { i.name.clone() };
             let text = if i.using > 0 { format!("{} MB", i.using) } else { String::new() };
             cells.push(Cell {
                 key: Choice::Item(n),
                 rect: r,
                 ground: ground(Choice::Item(n)),
                 parts: vec![
-                    words(Rect::new(u(16), r.y, (using.x - u(20)).max(0), r.h), &i.name, 16.0, false, if i.on { Tone::Ink } else { Tone::Soft }),
+                    words(Rect::new(u(16), r.y, (using.x - u(20)).max(0), r.h), &name, 16.0, false, if i.on { Tone::Ink } else { Tone::Soft }),
                     Part { at: using, put: Put::Words { text, size: 14.0, bold: false, tone: Tone::Soft, right: true } },
                     Part { at: knob, put: Put::Fill(if i.on { Tone::Ink } else { Tone::Mark }) },
                     Part { at: dot, put: Put::Fill(Tone::Paper) },

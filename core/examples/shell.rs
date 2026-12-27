@@ -80,7 +80,7 @@ fn main() -> Result<()> {
     start.clear();
     frames(&sky, &mut bar, &mut start.board, 8)?;
     let mut light = Light::new(PANEL.0, PANEL.1, 1.0, false, None);
-    let item = |name: &str, using, on| Item { name: name.into(), on, using };
+    let item = |name: &str, using, on| Item { name: name.into(), on, using, admin: name == "Meetings" };
     let mut items =
         vec![item("Screen Recorder", 1022, true), item("Meetings", 418, true), item("Mouse Driver", 166, true), item("Updater", 0, true), item("Game Store", 0, false), item("Music", 0, false)];
     light.set(items.clone(), 0);

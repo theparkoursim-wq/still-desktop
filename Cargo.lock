@@ -1389,11 +1389,11 @@ dependencies = [
 
 [[package]]
 name = "still-core"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "still-desktop"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "arboard",
  "softbuffer",
@@ -1404,7 +1404,7 @@ dependencies = [
 
 [[package]]
 name = "still-shell"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "still-core",
  "windows",
@@ -1413,7 +1413,7 @@ dependencies = [
 
 [[package]]
 name = "still-web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "still-core",
 ]

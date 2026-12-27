@@ -46,11 +46,13 @@ The same drawing code, over the real Windows: a bar with your open windows, a pa
 
 On the computer where this was made, the parts of Windows that `--measure` counts used 0.8 GB, and one screen recorder that starts by itself used 1 GB. So **Lighten**, in the panel, begins there:
 
-- It lists what starts with Windows for you, with **the memory each one is using right now**. The Task Manager only says "high" or "low".
+- It lists what starts with Windows, for you and for every user, with **the memory each one is using right now**. The Task Manager only says "high" or "low".
 - One switch each. It is the same switch as in the Task Manager, so nothing is uninstalled. It counts from the next time you sign in, and doesn't close what is open.
 - Before each change, what was there is written to `%APPDATA%\still-desktop\startup.txt`. **Put back as before** returns every value byte for byte, and leaves alone what another program changed since. [Tested](shell/src/startup.rs) on a list of its own.
 
-`still-shell --startup | more` prints the list. Programs that start for every user need an administrator, so they aren't in it.
+- Those marked **(admin)** start for every user. Pressing one makes Windows ask for permission, once for that change. Only that change runs as administrator, never the bar, because every program opened from it would be one too. What was there is kept in `%ProgramFiles%\still-desktop\startup.txt`, where only an administrator can write.
+
+`still-shell --startup | more` prints the list. The icon of Windows Security is left out on purpose. The switches are tested on lists of their own; the question for permission can't be answered by a test, so that step has only been checked up to there.
 
 **What it doesn't do**
 
@@ -155,7 +157,7 @@ An app is a type with [these functions](core/src/app.rs): how to paint itself, a
 
 **Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,6 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, para probarla (mientras tanto tapa la última franja de las ventanas maximizadas). Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
 
-**Aligerar Windows.** El botón **Lighten** enseña qué programas arrancan con Windows y cuánta memoria usa cada uno ahora, con un interruptor para cada uno. No borra nada, cuenta desde el siguiente inicio de sesión, y un botón lo devuelve todo a como estaba.
+**Aligerar Windows.** El botón **Lighten** enseña qué programas arrancan con Windows y cuánta memoria usa cada uno ahora, con un interruptor para cada uno. Los marcados **(admin)** arrancan para todos los usuarios: al pulsarlos, Windows pide permiso solo para ese cambio. No borra nada, cuenta desde el siguiente inicio de sesión, y un botón lo devuelve todo a como estaba.
 
 La barra por sí sola no ahorra memoria: el Explorador sigue abierto y Still suma la suya (de 4 a 11 MB). Aún no tiene iconos de la bandeja, volumen ni red; la flecha junto al reloj enseña la barra de Windows unos segundos.
 

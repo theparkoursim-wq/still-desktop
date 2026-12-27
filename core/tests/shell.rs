@@ -159,7 +159,7 @@ fn the_switches_draw_only_what_changed() {
     for seed in 1..30u64 {
         let mut r = Dice(seed * 15_485_863);
         let mut l = Light::new(380, 110 + r.below(500), [1.0, 1.25, 1.5][r.below(3) as usize], seed % 2 == 0, Some(other));
-        let mut items: Vec<Item> = (0..r.below(30)).map(|i| Item { name: TITLES[i as usize % 6].into(), on: r.below(2) == 0, using: r.below(3000) as u64 }).collect();
+        let mut items: Vec<Item> = (0..r.below(30)).map(|i| Item { name: TITLES[i as usize % 6].into(), on: r.below(2) == 0, using: r.below(3000) as u64, admin: r.below(2) == 0 }).collect();
         for step in 0..60 {
             match r.below(4) {
                 0 if !items.is_empty() => {

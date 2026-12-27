@@ -43,6 +43,10 @@ fn main() -> windows::core::Result<()> {
             startup::print();
             Ok(())
         }
+        Some("--everyone") => {
+            let orders: Vec<&str> = args[1..].iter().map(String::as_str).collect();
+            std::process::exit(i32::from(!startup::administrator(&orders)))
+        }
         Some("--measure") => {
             measure::print();
             Ok(())

@@ -39,7 +39,7 @@ use crate::{
     guard::Hidden,
     look,
     programs::{self, Ask, Found, Program},
-    startup::{self, Startup},
+    startup,
     tasks::{Tasks, handle},
 };
 
@@ -364,26 +364,25 @@ impl Host {
     }
 
     fn lighten(&mut self) {
-        let Some(s) = Startup::new() else { return };
         let (w, h) = self.start.board.size();
-        self.light = Some((Light::new(w, h, self.scale, is_night(), Some(look::words)), s.read()));
+        self.light = Some((Light::new(w, h, self.scale, is_night(), Some(look::words)), startup::all()));
         self.choose(None);
     }
 
     /// A click on the page with the switches.
     fn choose(&mut self, what: Option<Choice>) {
-        let (Some((page, programs)), Some(s)) = (&mut self.light, Startup::new()) else { return };
+        let Some((page, programs)) = &mut self.light else { return };
         match what {
             Some(Choice::Item(i)) => {
                 if let Some(p) = programs.get_mut(i)
-                    && s.set(p, !p.on)
+                    && startup::turn(p, !p.on)
                 {
                     p.on = !p.on;
                 }
             }
             Some(Choice::Undo) => {
-                s.undo();
-                *programs = s.read();
+                startup::undo_all();
+                *programs = startup::all();
             }
             Some(Choice::Back) => {
                 self.light = None;
@@ -391,8 +390,13 @@ impl Host {
             }
             Some(Choice::Nothing) | None => {}
         }
-        let items = programs.iter().map(|p| Item { name: p.name.clone(), on: p.on, using: p.using / 1_048_576 }).collect();
-        page.set(items, s.changed());
+        let items = programs.iter().map(|p| Item { name: p.name.clone(), on: p.on, using: p.using / 1_048_576, admin: p.everyone }).collect();
+        page.set(items, startup::changed());
+        if matches!(what, Some(Choice::Item(_) | Choice::Undo)) {
+            // The question of Windows took the focus, which would close the panel.
+            WAITING.with_borrow_mut(|w| w.retain(|e| !matches!(e, Event::Inactive)));
+            let _ = unsafe { SetForegroundWindow(self.start_window) };
+        }
     }
 
     fn launch(&mut self, i: Option<usize>) {
