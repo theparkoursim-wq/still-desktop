@@ -18,9 +18,40 @@ Windows, a bar, a menu and four apps, painted pixel by pixel. The same code runs
 
 </div>
 
-[En español](#en-español)
+[A taskbar for Windows 11](#a-taskbar-for-windows-11) · [En español](#en-español)
 
-## What it costs
+## A taskbar for Windows 11
+
+The same drawing code, over the real Windows: a bar with your open windows and a panel that finds your programs. One file of 0.5 MB, no installer, no administrator.
+
+<img src="docs/shell.webp" width="880" alt="Still's bar at the bottom of the screen. A window asks for attention and is opened, then the panel finds a program by its first letters">
+
+<sub>Drawn by the real code, with invented windows. On your computer they have their icons.</sub>
+
+1. Open `still-shell.exe`. Its bar appears **above** the one you have, and nothing else changes.
+2. If you like it, open the panel and press **Use this as my taskbar**. The bar of Windows hides and Still takes its place.
+3. **Give Windows its bar back**, or **Quit Still**, and everything is as it was.
+
+| | |
+|---|---|
+| Processor time while idle for 20 seconds | **0 ms** |
+| Memory | 4.3 MB private, both processes. 11.3 MB after using the panel |
+| Settings of Windows it changes | **0** |
+
+**Getting your bar back doesn't depend on Still working.** Hiding it is one call on a window, with no setting behind it. Before that call, a second small process starts, and its only job is to wait for Still to end and show the bar again. [The tests](shell/tests/back.rs) kill Still the hard way and check that the bar returns. They do it on a stand-in window: **replacing the real bar hasn't been tried by people yet**, so save your work the first time. If something ends both processes at once, `still-shell --restore` shows it again, and so does restarting Explorer.
+
+`Ctrl` `Alt` `Space` opens the panel. Click a window to go to it, and again to put it away.
+
+**What it doesn't do**
+
+- **It doesn't make Windows lighter.** Explorer keeps running, because it also has your desktop and folders. Still adds its few MB to the total. `still-shell --measure` shows both on your computer, so you can judge.
+- It has no tray icons, volume or network. The arrow next to the clock brings the bar of Windows back for a few seconds to use them. The Windows key still opens the start menu of Windows.
+- One screen: on the others, the bar of Windows stays.
+- It doesn't start with Windows by itself, and can't pin programs yet.
+
+If you want everything replaced, [WinRust](https://github.com/HuhDept/WinRust) also has a file explorer, search and a task manager. It needs an administrator and turns off Windows Search. [Seelen UI](https://github.com/eythaann/Seelen-UI) and [RetroBar](https://github.com/dremin/RetroBar) are older and do more than this one.
+
+## What the small desktop costs
 
 | | |
 |---|---|
@@ -79,6 +110,7 @@ flowchart TD
 |---|---|
 | [`core`](core/src) | The desktop. It knows only a slice of pixels, so it has no libraries and no `unsafe`. [`desk.rs`](core/src/desk.rs) has the windows, [`rect.rs`](core/src/rect.rs) the rectangles, [`font.rs`](core/src/font.rs) turns letters into pixels |
 | [`web`](web/src/lib.rs) | Functions for the page. No wasm-bindgen: [`index.html`](docs/index.html) has the rest |
+| [`shell`](shell/src) | The bar for Windows 11. Its layout is in the core ([`shell.rs`](core/src/shell.rs)), under the same byte-for-byte test |
 | [`native`](native/src/main.rs) | A window for Windows, macOS and Linux, with [winit](https://github.com/rust-windowing/winit) and [softbuffer](https://github.com/rust-windowing/softbuffer) |
 
 ## Run it
@@ -88,14 +120,15 @@ Download it from [Releases](https://github.com/theparkoursim-wq/still-desktop/re
 ```sh
 git clone https://github.com/theparkoursim-wq/still-desktop
 cd still-desktop
-cargo run --release -p still-desktop
+cargo run --release -p still-desktop   # the small desktop
+cargo run --release -p still-shell     # the bar for Windows 11
 ```
 
 The downloads aren't signed, so Windows and macOS will warn you the first time. `sh tools/web.sh` builds the page.
 
 ## What it isn't
 
-- It doesn't replace the desktop of your system and can't open its programs. It lives in one window or one tab.
+- The small desktop can't open the programs of your system. It lives in one window or one tab. The bar for Windows 11 can.
 - Screen readers can't read it: to them it is a picture. That is the price of painting your own pixels, and a reason not to build a real product this way as it is.
 - The program has been tried on Windows. The macOS and Linux versions are built automatically, and nobody has tried them yet.
 - Notes handles Latin letters. It has no others.
@@ -110,11 +143,17 @@ An app is a type with [these functions](core/src/app.rs): how to paint itself, a
 
 ## En español
 
+**Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,5 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, sin cambiar nada. Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
+
+No hace más ligero a Windows: el Explorador sigue abierto y Still suma los suyos (de 4 a 11 MB). Aún no tiene iconos de la bandeja, volumen ni red; la flecha junto al reloj enseña la barra de Windows unos segundos.
+
+**El escritorio pequeño.**
+
 Un escritorio pequeño hecho solo con Rust: ventanas, barra, menú y cuatro programas (notas, calculadora, un buscaminas y un medidor de gasto). Funciona [en el navegador](https://theparkoursim-wq.github.io/still-desktop/) y como programa.
 
 La idea es que **si nada cambia, no dibuja nada**. Escribir una letra redibuja una línea, y quieto durante 30 segundos gastó 0 ms de procesador. La página entera pesa 101 KB comprimida.
 
-No reemplaza el escritorio de Windows ni abre sus programas: vive dentro de una ventana. Los textos están en inglés, y en las notas se puede escribir con tildes y eñes.
+Este no abre los programas de Windows: vive dentro de una ventana. Los textos están en inglés, y en las notas se puede escribir con tildes y eñes.
 
 ## License
 

@@ -4,6 +4,7 @@
 //! draw a small piece again and get exactly what a full redraw would give.
 
 use crate::{
+    board::Picture,
     font::{Face, Fonts, Mask},
     rect::Rect,
 };
@@ -26,12 +27,18 @@ pub enum Order {
     Rgba,
 }
 
-impl Colors {
-    pub fn chart(night: bool, order: Order) -> Self {
-        let c = |rgb: u32| match order {
+impl Order {
+    fn of(self, rgb: u32) -> u32 {
+        match self {
             Order::Rgb => rgb,
             Order::Rgba => 0xFF00_0000 | (rgb & 0xFF) << 16 | rgb & 0xFF00 | rgb >> 16,
-        };
+        }
+    }
+}
+
+impl Colors {
+    pub fn chart(night: bool, order: Order) -> Self {
+        let c = |rgb: u32| order.of(rgb);
         if night {
             Self { ground: c(0x0E1B2E), paper: c(0x16263D), ink: c(0xDCE8F5), accent: c(0xFF6F91), mark: c(0x35507A) }
         } else {
@@ -112,6 +119,23 @@ impl Canvas<'_> {
                 if c > 0 {
                     *p = mix(*p, color, u32::from(c) + u32::from(c >> 7));
                 }
+            }
+        }
+    }
+
+    pub fn picture(&mut self, p: &Picture, x: i32, y: i32, order: Order) {
+        let all = Rect::new(x, y, p.w, p.h);
+        let r = all.meet(self.clip);
+        if r.is_empty() {
+            return;
+        }
+        for y in r.y..r.bottom() {
+            let from = ((y - all.y) * p.w + r.x - all.x) as usize;
+            for (under, &over) in self.row(r.x, y, r.w).iter_mut().zip(&p.pixels[from..]) {
+                let a = over >> 24;
+                let over = order.of(over & 0x00FF_FFFF);
+                // Already multiplied, so it is only added. The sum can't pass 255.
+                *under = mix(*under, 0, a + (a >> 7)).wrapping_add(over) & if order == Order::Rgb { 0x00FF_FFFF } else { u32::MAX };
             }
         }
     }

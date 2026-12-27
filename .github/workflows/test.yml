@@ -25,12 +25,21 @@ jobs:
       - uses: actions/checkout@v5
       - run: rustup toolchain install stable --profile minimal
       - run: cargo build -p still-desktop --release --locked
+      # The bar is only for Windows. Elsewhere it has to build, and says so when it is run.
+      - run: cargo build -p still-shell --release --locked
+      - if: runner.os == 'Windows'
+        run: |
+          rustup component add clippy
+          cargo clippy -p still-shell --all-targets --locked -- -D warnings
+      - if: runner.os == 'Windows'
+        run: cargo test -p still-shell --locked
       - uses: actions/upload-artifact@v4
         with:
           name: still-${{ runner.os }}-${{ runner.arch }}
           path: |
             target/release/still-desktop
             target/release/still-desktop.exe
+            target/release/still-shell.exe
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [core, native]
@@ -39,7 +48,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-      - run: for d in still-*; do chmod +x "$d"/still-desktop* && (cd "$d" && zip -q "../$d.zip" *); done
+      - run: for d in still-*; do chmod +x "$d"/still-* && (cd "$d" && zip -q "../$d.zip" *); done
       - run: gh release create "$GITHUB_REF_NAME" still-*.zip --title "$GITHUB_REF_NAME" --generate-notes -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}

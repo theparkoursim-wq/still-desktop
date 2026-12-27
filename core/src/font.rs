@@ -124,10 +124,7 @@ impl Fill {
 
 impl Default for Fonts {
     fn default() -> Self {
-        Self {
-            faces: [read(include_bytes!("../font/regular.bin")), read(include_bytes!("../font/semibold.bin"))],
-            ready: RefCell::default(),
-        }
+        Self { faces: [read(include_bytes!("../font/regular.bin")), read(include_bytes!("../font/semibold.bin"))], ready: RefCell::default() }
     }
 }
 
@@ -135,6 +132,10 @@ impl Fonts {
     fn glyph(&self, face: Face, c: char) -> &Glyph {
         let face = &self.faces[face as usize];
         face.get(&c).unwrap_or_else(|| &face[&'?'])
+    }
+
+    pub fn has(&self, c: char) -> bool {
+        self.faces[0].contains_key(&c)
     }
 
     pub fn advance(&self, face: Face, size: f32, c: char) -> f32 {
