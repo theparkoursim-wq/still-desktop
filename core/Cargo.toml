@@ -1,0 +1,7 @@
+[package]
+name = "still-core"
+description = "The desktop itself: windows, text, icons and apps drawn into a slice of pixels. No dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true

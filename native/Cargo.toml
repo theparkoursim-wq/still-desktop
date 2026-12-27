@@ -1,0 +1,12 @@
+[package]
+name = "still-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+still-core = { path = "../core" }
+winit = "0.30"
+softbuffer = "0.4"
+time = { version = "0.3", features = ["local-offset"] }
+arboard = { version = "3", default-features = false }

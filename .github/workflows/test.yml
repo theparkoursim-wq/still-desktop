@@ -1,0 +1,45 @@
+name: test
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
+      - run: cargo test -p still-core --release --locked
+      - run: cargo clippy -p still-core -p still-web --all-targets --locked -- -D warnings
+      # Fails if the page grows past its limit.
+      - run: sh tools/web.sh
+  native:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo build -p still-desktop --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            target/release/still-desktop
+            target/release/still-desktop.exe
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, native]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: for d in still-*; do chmod +x "$d"/still-desktop* && (cd "$d" && zip -q "../$d.zip" *); done
+      - run: gh release create "$GITHUB_REF_NAME" still-*.zip --title "$GITHUB_REF_NAME" --generate-notes -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

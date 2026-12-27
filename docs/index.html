@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Still, a desktop that rests when you do</title>
+<meta name="description" content="A small desktop with windows, a menu and four apps, drawn pixel by pixel in Rust. When nothing changes it draws nothing.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#DCE8F5;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+textarea{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;pointer-events:none}
+p{font:16px sans-serif;padding:24px;margin:0;color:#10233F}
+</style>
+<canvas id="screen" aria-label="A desktop with windows. It is drawn as a picture, so screen readers can't read it."></canvas>
+<textarea id="keys" aria-label="Typing" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+<script type="module">
+const canvas = document.getElementById('screen'), keys = document.getElementById('keys');
+const pen = canvas.getContext('2d', { alpha: false });
+const kept = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let still;
+try {
+  still = (await WebAssembly.instantiateStreaming(fetch('still.wasm'))).instance.exports;
+} catch {
+  canvas.outerHTML = '<p>This page needs a browser with WebAssembly.</p>';
+  throw new Error('no WebAssembly');
+}
+const local = () => Date.now() - new Date().getTimezoneOffset() * 60000;
+const cursors = ['default', 'text', 'ew-resize', 'ns-resize', 'nwse-resize', 'nesw-resize'];
+const size = () => {
+  const scale = devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(innerWidth * scale));
+  canvas.height = Math.max(1, Math.round(innerHeight * scale));
+  return [canvas.width, canvas.height, scale];
+};
+const give = (text, kind) => {
+  const bytes = new TextEncoder().encode(text);
+  const at = still.room(bytes.length);
+  new Uint8Array(still.memory.buffer, at, bytes.length).set(bytes);
+  still.text(kind);
+};
+const take = (kind) => {
+  const n = still.take(kind);
+  return n && new TextDecoder().decode(new Uint8Array(still.memory.buffer, still.words(), n));
+};
+
+let asked = 0, timer = 0;
+// Asks for one drawing. There is no loop: with no events, nothing here runs until the next minute.
+const wake = () => { asked ||= requestAnimationFrame(show); };
+function show() {
+  asked = 0;
+  const n = still.frame(local());
+  if (n) {
+    const { width, height } = canvas;
+    const picture = new ImageData(new Uint8ClampedArray(still.memory.buffer, still.pixels(), width * height * 4), width, height);
+    const r = new Int32Array(still.memory.buffer, still.rects(), n * 4);
+    for (let i = 0; i < n * 4; i += 4) pen.putImageData(picture, 0, 0, r[i], r[i + 1], r[i + 2], r[i + 3]);
+  }
+  const cursor = cursors[still.cursor()];
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+  clearTimeout(timer);
+  timer = setTimeout(wake, still.wait() + 2);
+}
+
+still.start(...size(), local());
+if (matchMedia('(prefers-color-scheme: dark)').matches) still.night(1);
+const note = kept.get('still-note');
+if (note !== null) give(note, 1);
+if (innerWidth > 900) still.open(3);
+still.open(0);
+wake();
+
+const at = (e) => { const s = devicePixelRatio || 1; return [e.clientX * s | 0, e.clientY * s | 0]; };
+const mouse = (kind, e) => { still.shift(e.shiftKey); still.mouse(kind, ...at(e)); wake(); };
+let last = { t: 0, x: 0, y: 0 };
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (e.button === 2) return mouse(3, e);
+  if (e.button) return;
+  canvas.setPointerCapture(e.pointerId);
+  mouse(1, e);
+  const twice = e.timeStamp - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 8;
+  if (twice) mouse(4, e);
+  last = twice ? { t: 0, x: 0, y: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointermove', (e) => { if (e.isPrimary) mouse(0, e); });
+canvas.addEventListener('pointerup', (e) => {
+  if (e.button) return;
+  mouse(2, e);
+  // A phone opens its keyboard only for a real text field, and only over text.
+  if (e.pointerType !== 'touch' || still.cursor() === 1) keys.focus({ preventScroll: true }); else keys.blur();
+  if (e.pointerType === 'touch') mouse(5, e);
+});
+canvas.addEventListener('pointercancel', (e) => mouse(2, e));
+canvas.addEventListener('pointerleave', (e) => mouse(5, e));
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+let turned = 0;
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  turned += e.deltaMode ? e.deltaY : e.deltaY / 32;
+  const lines = Math.trunc(turned);
+  if (lines) { turned -= lines; still.wheel(lines); wake(); }
+}, { passive: false });
+
+const names = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Backspace', 'Delete', 'Escape'];
+const saved = () => {
+  const copied = take(0), text = take(1);
+  if (copied) navigator.clipboard?.writeText(copied).catch(() => {});
+  if (text !== 0) kept.set('still-note', text);
+  wake();
+};
+addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  const command = (e.ctrlKey || e.metaKey) && !e.altKey;
+  let k = names.indexOf(e.key);
+  if (command) k = e.code === 'Space' ? 16 : { a: 12, c: 13, x: 14 }[e.key.toLowerCase()] ?? k;
+  if (e.key === 'F6') k = 15;
+  if (k < 0) return;
+  e.preventDefault();
+  still.key(k, e.shiftKey);
+  saved();
+});
+addEventListener('keydown', () => { if (document.activeElement !== keys) keys.focus({ preventScroll: true }); }, true);
+keys.addEventListener('input', (e) => { if (!e.isComposing && keys.value) { give(keys.value, 0); keys.value = ''; saved(); } });
+keys.addEventListener('compositionend', () => { give(keys.value, 0); keys.value = ''; saved(); });
+keys.addEventListener('paste', (e) => { e.preventDefault(); give(e.clipboardData.getData('text').replaceAll('\r\n', '\n'), 0); saved(); });
+addEventListener('resize', () => { still.resize(...size()); wake(); });
+</script>
+</html>

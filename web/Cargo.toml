@@ -1,0 +1,11 @@
+[package]
+name = "still-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+still-core = { path = "../core" }
