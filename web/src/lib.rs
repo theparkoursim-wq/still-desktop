@@ -47,12 +47,12 @@ pub extern "C" fn pixels() -> usize {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn wait() -> f64 {
+pub extern "C" fn next_wake() -> f64 {
     page(|p| p.desk.wait())
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn open(app: usize) {
+pub extern "C" fn open_app(app: usize) {
     if app < 4 {
         page(|p| p.desk.open(app));
     }

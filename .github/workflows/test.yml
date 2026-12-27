@@ -10,10 +10,10 @@ jobs:
   core:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
       - run: cargo test -p still-core --release --locked
-      - run: cargo clippy -p still-core -p still-web --all-targets --locked -- -D warnings
+      - run: cargo clippy -p still-core -p still-web --all-targets --locked --target wasm32-unknown-unknown -- -D warnings
       # Fails if the page grows past its limit.
       - run: sh tools/web.sh
   native:
@@ -22,7 +22,7 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup toolchain install stable --profile minimal
       - run: cargo build -p still-desktop --release --locked
       - uses: actions/upload-artifact@v4

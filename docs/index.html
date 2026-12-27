@@ -57,15 +57,15 @@ function show() {
   const cursor = cursors[still.cursor()];
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   clearTimeout(timer);
-  timer = setTimeout(wake, still.wait() + 2);
+  timer = setTimeout(wake, still.next_wake() + 2);
 }
 
 still.start(...size(), local());
 if (matchMedia('(prefers-color-scheme: dark)').matches) still.night(1);
 const note = kept.get('still-note');
 if (note !== null) give(note, 1);
-if (innerWidth > 900) still.open(3);
-still.open(0);
+if (innerWidth > 900) still.open_app(3);
+still.open_app(0);
 wake();
 
 const at = (e) => { const s = devicePixelRatio || 1; return [e.clientX * s | 0, e.clientY * s | 0]; };
