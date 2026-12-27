@@ -97,7 +97,7 @@ pub fn program_of(command: &str) -> Option<PathBuf> {
     (!path.is_empty()).then(|| PathBuf::from(path))
 }
 
-/// `electron.app.Loom` is Loom. Some programs sign the list with a number.
+/// `electron.app.Example` is Example. Some programs sign the list with a number.
 pub fn friendly(id: &str, program: Option<&Path>) -> String {
     let mut name = id.strip_prefix("electron.app.").unwrap_or(id);
     for end in ["AutoLaunch_", "RunOnStartup", "TaskUser"] {
@@ -497,10 +497,10 @@ mod tests {
         let of = |c: &str| program_of(c).unwrap().to_string_lossy().into_owned();
         assert_eq!(of(r#""C:\A b\x.exe" --y"#), r"C:\A b\x.exe");
         assert_eq!(of(r"C:\A b\x.EXE /y"), r"C:\A b\x.EXE");
-        assert_eq!(friendly("electron.app.Loom", None), "Loom");
-        assert_eq!(friendly("GoogleChromeAutoLaunch_FCA8", None), "GoogleChrome");
-        assert_eq!(friendly("MixPadRunOnStartup", None), "MixPad");
-        assert_eq!(friendly(r"Target\P0000", Some(Path::new(r"C:\P\status.exe"))), "status");
+        assert_eq!(friendly("electron.app.Example", None), "Example");
+        assert_eq!(friendly("BrowserAutoLaunch_00FF", None), "Browser");
+        assert_eq!(friendly("PlayerRunOnStartup", None), "Player");
+        assert_eq!(friendly(r"Vendor\A1", Some(Path::new(r"C:\V\tool.exe"))), "tool");
         let (one, w) = (Path::new(r"C:\Apps\One\one.exe"), r"C:\Windows");
         assert!(belongs(r"c:\apps\one\1.2\helper.exe", one, w));
         assert!(!belongs(r"C:\Apps\One more\x.exe", one, w));
