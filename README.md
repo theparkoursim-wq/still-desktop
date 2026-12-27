@@ -28,7 +28,7 @@ The same drawing code, over the real Windows: a bar with your open windows and a
 
 <sub>Drawn by the real code, with invented windows. On your computer they have their icons.</sub>
 
-1. Open `still-shell.exe`. Its bar appears **above** the one you have, and nothing else changes.
+1. Open `still-shell.exe`. Its bar appears **above** the one you have, to try it. While you do, it covers the last strip of windows that fill the screen.
 2. If you like it, open the panel and press **Use this as my taskbar**. The bar of Windows hides and Still takes its place.
 3. **Give Windows its bar back**, or **Quit Still**, and everything is as it was.
 
@@ -44,7 +44,7 @@ The same drawing code, over the real Windows: a bar with your open windows and a
 
 **What it doesn't do**
 
-- **It doesn't make Windows lighter.** Explorer keeps running, because it also has your desktop and folders. Still adds its few MB to the total. `still-shell --measure` shows both on your computer, so you can judge.
+- **It doesn't make Windows lighter.** Explorer keeps running, because it also has your desktop and folders. Still adds its few MB to the total. `still-shell --measure | more` shows both on your computer, in 20 seconds, so you can judge.
 - It has no tray icons, volume or network. The arrow next to the clock brings the bar of Windows back for a few seconds to use them. The Windows key still opens the start menu of Windows.
 - One screen: on the others, the bar of Windows stays.
 - It doesn't start with Windows by itself, and can't pin programs yet.
@@ -143,7 +143,7 @@ An app is a type with [these functions](core/src/app.rs): how to paint itself, a
 
 ## En español
 
-**Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,5 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, sin cambiar nada. Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
+**Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,5 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, para probarla (mientras tanto tapa la última franja de las ventanas maximizadas). Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
 
 No hace más ligero a Windows: el Explorador sigue abierto y Still suma los suyos (de 4 a 11 MB). Aún no tiene iconos de la bandeja, volumen ni red; la flecha junto al reloj enseña la barra de Windows unos segundos.
 
