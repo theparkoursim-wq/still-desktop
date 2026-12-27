@@ -22,9 +22,9 @@ Windows, a bar, a menu and four apps, painted pixel by pixel. The same code runs
 
 ## A taskbar for Windows 11
 
-The same drawing code, over the real Windows: a bar with your open windows and a panel that finds your programs. One file of 0.5 MB, no installer, no administrator.
+The same drawing code, over the real Windows: a bar with your open windows, a panel that finds your programs, and a page that shows what weighs on your Windows from the moment it starts. One file of 0.6 MB, no installer, no administrator.
 
-<img src="docs/shell.webp" width="880" alt="Still's bar at the bottom of the screen. A window asks for attention and is opened, then the panel finds a program by its first letters">
+<img src="docs/shell.webp" width="880" alt="Still's bar at the bottom of the screen. A window asks for attention and is opened, then the panel finds a program by its first letters. In the page of startup programs two are turned off">
 
 <sub>Drawn by the real code, with invented windows. On your computer they have their icons.</sub>
 
@@ -36,15 +36,25 @@ The same drawing code, over the real Windows: a bar with your open windows and a
 |---|---|
 | Processor time while idle for 20 seconds | **0 ms** |
 | Memory | 4.3 MB private, both processes. 11.3 MB after using the panel |
-| Settings of Windows it changes | **0** |
+| Settings of Windows the bar changes | **0** |
 
-**Getting your bar back doesn't depend on Still working.** Hiding it is one call on a window, with no setting behind it. Before that call, a second small process starts, and its only job is to wait for Still to end and show the bar again. [The tests](shell/tests/back.rs) kill Still the hard way and check that the bar returns. They do it on a stand-in window: **replacing the real bar hasn't been tried by people yet**, so save your work the first time. If something ends both processes at once, `still-shell --restore` shows it again, and so does restarting Explorer.
+**Getting your bar back doesn't depend on Still working.** Hiding it is one call on a window, with no setting behind it. Before that call, a second small process starts, and its only job is to wait for Still to end and show the bar again. [The tests](shell/tests/back.rs) kill Still the hard way and check that the bar returns. They do it on a stand-in window: The real bar has been replaced on one computer, for a minute: the Windows key didn't bring it back early, no window moved, and killing Still returned it at once. It is still new, so save your work the first time. If something ends both processes at once, `still-shell --restore` shows it again, and so does restarting Explorer.
 
 `Ctrl` `Alt` `Space` opens the panel. Click a window to go to it, and again to put it away.
 
+### Lighten Windows
+
+On the computer where this was made, the parts of Windows that `--measure` counts used 0.8 GB, and one screen recorder that starts by itself used 1 GB. So **Lighten**, in the panel, begins there:
+
+- It lists what starts with Windows for you, with **the memory each one is using right now**. The Task Manager only says "high" or "low".
+- One switch each. It is the same switch as in the Task Manager, so nothing is uninstalled. It counts from the next time you sign in, and doesn't close what is open.
+- Before each change, what was there is written to `%APPDATA%\still-desktop\startup.txt`. **Put back as before** returns every value byte for byte, and leaves alone what another program changed since. [Tested](shell/src/startup.rs) on a list of its own.
+
+`still-shell --startup | more` prints the list. Programs that start for every user need an administrator, so they aren't in it.
+
 **What it doesn't do**
 
-- **It doesn't make Windows lighter.** Explorer keeps running, because it also has your desktop and folders. Still adds its few MB to the total. `still-shell --measure | more` shows both on your computer, in 20 seconds, so you can judge.
+- **The bar itself doesn't make Windows lighter.** Explorer keeps running, because it also has your desktop and folders. Still adds its few MB to the total. `still-shell --measure | more` shows both on your computer, in 20 seconds, so you can judge.
 - It has no tray icons, volume or network. The arrow next to the clock brings the bar of Windows back for a few seconds to use them. The Windows key still opens the start menu of Windows.
 - One screen: on the others, the bar of Windows stays.
 - It doesn't start with Windows by itself, and can't pin programs yet.
@@ -143,9 +153,11 @@ An app is a type with [these functions](core/src/app.rs): how to paint itself, a
 
 ## En español
 
-**Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,5 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, para probarla (mientras tanto tapa la última franja de las ventanas maximizadas). Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
+**Barra para Windows 11.** `still-shell.exe` pone una barra propia con tus ventanas abiertas y un panel que encuentra tus programas. Pesa 0,6 MB, no se instala y no pide administrador. Al abrirla aparece encima de tu barra, para probarla (mientras tanto tapa la última franja de las ventanas maximizadas). Si te gusta, pulsa **Use this as my taskbar** y ocupa su lugar; **Quit Still** lo deja todo como estaba. Si Still se cierra de golpe, otro proceso pequeño devuelve la barra de Windows.
 
-No hace más ligero a Windows: el Explorador sigue abierto y Still suma los suyos (de 4 a 11 MB). Aún no tiene iconos de la bandeja, volumen ni red; la flecha junto al reloj enseña la barra de Windows unos segundos.
+**Aligerar Windows.** El botón **Lighten** enseña qué programas arrancan con Windows y cuánta memoria usa cada uno ahora, con un interruptor para cada uno. No borra nada, cuenta desde el siguiente inicio de sesión, y un botón lo devuelve todo a como estaba.
+
+La barra por sí sola no ahorra memoria: el Explorador sigue abierto y Still suma la suya (de 4 a 11 MB). Aún no tiene iconos de la bandeja, volumen ni red; la flecha junto al reloj enseña la barra de Windows unos segundos.
 
 **El escritorio pequeño.**
 

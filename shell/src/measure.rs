@@ -35,7 +35,8 @@ struct Cost {
     busy: u64,
 }
 
-fn cost(p: HANDLE) -> Option<(u64, u64)> {
+/// Private memory in bytes, and processor time.
+pub fn cost(p: HANDLE) -> Option<(u64, u64)> {
     unsafe {
         let mut m = PROCESS_MEMORY_COUNTERS_EX { cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32, ..Default::default() };
         K32GetProcessMemoryInfo(p, (&raw mut m).cast::<PROCESS_MEMORY_COUNTERS>(), m.cb).ok().ok()?;

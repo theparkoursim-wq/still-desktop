@@ -9,7 +9,7 @@ use std::{
 
 use still_core::{
     Board, Rect,
-    shell::{Bar, On, Pick, Start, View},
+    shell::{Bar, Choice, Item, Light, On, Pick, Start, View},
 };
 use windows::{
     Win32::{
@@ -39,6 +39,7 @@ use crate::{
     guard::Hidden,
     look,
     programs::{self, Ask, Found, Program},
+    startup::{self, Startup},
     tasks::{Tasks, handle},
 };
 
@@ -74,6 +75,8 @@ enum Event {
 struct Host {
     bar: Bar,
     start: Start,
+    /// The page with the switches, while it is open, and what it shows.
+    light: Option<(Light, Vec<startup::Program>)>,
     bar_window: HWND,
     start_window: HWND,
     tasks: Tasks,
@@ -160,6 +163,9 @@ impl Host {
     fn draw(&mut self) {
         show_new(self.bar_window, &mut self.bar.board);
         if self.bar.view().open {
+            if let Some((l, _)) = &mut self.light {
+                return show_new(self.start_window, &mut l.board);
+            }
             show_new(self.start_window, &mut self.start.board);
             for i in self.start.bare() {
                 if !self.asked.contains(&i) {
@@ -173,9 +179,13 @@ impl Host {
     fn handle(&mut self, e: Event) {
         match e {
             Event::Move(h, x, y) if h == self.bar_window => self.bar.over(Some((x, y))),
+            Event::Move(_, x, y) if self.light.is_some() => self.light.as_mut().unwrap().0.over(Some((x, y))),
             Event::Move(_, x, y) => self.start.over(Some((x, y))),
             Event::Leave(h) if h == self.bar_window => self.bar.over(None),
-            Event::Leave(_) => self.start.over(None),
+            Event::Leave(_) => match &mut self.light {
+                Some((l, _)) => l.over(None),
+                None => self.start.over(None),
+            },
             Event::Click(h, x, y) if h == self.bar_window => match self.bar.board.at(x, y) {
                 Some(On::Start) => self.toggle(),
                 Some(On::Task(id)) => self.go(id),
@@ -184,7 +194,12 @@ impl Host {
                 Some(On::Battery) => programs::open("ms-settings:powersleep"),
                 Some(On::Nothing) | None => {}
             },
+            Event::Click(_, x, y) if self.light.is_some() => {
+                let at = self.light.as_ref().and_then(|l| l.0.board.at(x, y));
+                self.choose(at);
+            }
             Event::Click(_, x, y) => match self.start.board.at(x, y) {
+                Some(Pick::Light) => self.lighten(),
                 Some(Pick::App(i)) => self.launch(Some(i)),
                 Some(Pick::Swap) => {
                     self.close();
@@ -193,7 +208,12 @@ impl Host {
                 Some(Pick::Quit) => unsafe { PostQuitMessage(0) },
                 Some(Pick::Find) | None => {}
             },
-            Event::Wheel(lines) => self.start.wheel(lines),
+            Event::Wheel(lines) => match &mut self.light {
+                Some((l, _)) => l.wheel(lines),
+                None => self.start.wheel(lines),
+            },
+            Event::Key(VK_ESCAPE) if self.light.is_some() => self.choose(Some(Choice::Back)),
+            Event::Key(_) | Event::Letter(_) if self.light.is_some() => {}
             Event::Key(k) => match k {
                 VK_ESCAPE => self.close(),
                 VK_RETURN => self.launch(self.start.chosen()),
@@ -337,9 +357,42 @@ impl Host {
 
     fn close(&mut self) {
         if self.bar.view().open {
+            self.light = None;
             self.bar.set(View { open: false, ..self.bar.view().clone() });
             let _ = unsafe { ShowWindow(self.start_window, SW_HIDE) };
         }
+    }
+
+    fn lighten(&mut self) {
+        let Some(s) = Startup::new() else { return };
+        let (w, h) = self.start.board.size();
+        self.light = Some((Light::new(w, h, self.scale, is_night(), Some(look::words)), s.read()));
+        self.choose(None);
+    }
+
+    /// A click on the page with the switches.
+    fn choose(&mut self, what: Option<Choice>) {
+        let (Some((page, programs)), Some(s)) = (&mut self.light, Startup::new()) else { return };
+        match what {
+            Some(Choice::Item(i)) => {
+                if let Some(p) = programs.get_mut(i)
+                    && s.set(p, !p.on)
+                {
+                    p.on = !p.on;
+                }
+            }
+            Some(Choice::Undo) => {
+                s.undo();
+                *programs = s.read();
+            }
+            Some(Choice::Back) => {
+                self.light = None;
+                return self.start.redraw();
+            }
+            Some(Choice::Nothing) | None => {}
+        }
+        let items = programs.iter().map(|p| Item { name: p.name.clone(), on: p.on, using: p.using / 1_048_576 }).collect();
+        page.set(items, s.changed());
     }
 
     fn launch(&mut self, i: Option<usize>) {
@@ -435,8 +488,11 @@ fn paint_all(h: HWND) -> bool {
                 let (w, t) = host.bar.board.size();
                 paint(&host.bar.board, dc, &[Rect::new(0, 0, w, t)]);
             } else {
-                let (w, t) = host.start.board.size();
-                paint(&host.start.board, dc, &[Rect::new(0, 0, w, t)]);
+                let all = Rect::new(0, 0, host.start.board.size().0, host.start.board.size().1);
+                match &host.light {
+                    Some((l, _)) => paint(&l.board, dc, &[all]),
+                    None => paint(&host.start.board, dc, &[all]),
+                }
             }
             let _ = EndPaint(h, &p);
         }
@@ -526,6 +582,7 @@ pub fn run(replace: bool, other: Option<isize>) -> Result<()> {
         let host = Host {
             bar: Bar::new(1, 1, 1.0, false, Some(look::words)),
             start: Start::new(1, 1, 1.0, false, Some(look::words)),
+            light: None,
             bar_window,
             start_window,
             tasks: Tasks::default(),

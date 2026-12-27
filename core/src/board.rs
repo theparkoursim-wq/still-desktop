@@ -152,6 +152,11 @@ impl<K: Copy + PartialEq> Board<K> {
         self.cells.iter().find(|c| c.rect.has(x, y)).map(|c| c.key)
     }
 
+    /// Everything has to be drawn again.
+    pub fn all(&mut self) {
+        self.dirty.add(self.screen);
+    }
+
     /// Draws what changed and says where.
     pub fn frame(&mut self) -> &[Rect] {
         self.drawn = self.dirty.take(self.screen);

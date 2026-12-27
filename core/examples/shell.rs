@@ -3,8 +3,8 @@
 use std::io::{Result, Write};
 
 use still_core::{
-    Desk, Order,
-    shell::{Bar, On, Pick, Start, Task, View},
+    Board, Desk, Order,
+    shell::{Bar, Item, Light, On, Pick, Start, Task, View},
 };
 
 const W: i32 = 1280;
@@ -19,9 +19,9 @@ fn sky() -> Vec<u32> {
     d.pixels().chunks((W + 120) as usize).flat_map(|row| row[120..].to_vec()).collect()
 }
 
-fn frames(sky: &[u32], bar: &mut Bar, start: &mut Start, many: usize) -> Result<()> {
+fn frames(sky: &[u32], bar: &mut Bar, panel: &mut Board<impl Copy + PartialEq>, many: usize) -> Result<()> {
     bar.board.frame();
-    start.board.frame();
+    panel.frame();
     let mut all = sky.to_vec();
     let mut put = |pixels: &[u32], w: i32, top: i32| {
         for (y, row) in pixels.chunks(w as usize).enumerate() {
@@ -31,7 +31,7 @@ fn frames(sky: &[u32], bar: &mut Bar, start: &mut Start, many: usize) -> Result<
     };
     put(bar.board.pixels(), W, H - BAR);
     if bar.view().open {
-        put(start.board.pixels(), PANEL.0, H - BAR - PANEL.1);
+        put(panel.pixels(), PANEL.0, H - BAR - PANEL.1);
     }
     let bytes: Vec<u8> = all.iter().flat_map(|p| p.to_le_bytes()).collect();
     (0..many).try_for_each(|_| std::io::stdout().write_all(&bytes))
@@ -47,31 +47,48 @@ fn main() -> Result<()> {
     let mut v = View { tasks: vec![task(1, "Budget 2027"), task(2, "Mail"), task(3, "Photos")], time: "10:41".into(), date: "26/12/2026".into(), battery: Some((80, false)), ..View::default() };
     v.tasks[0].active = true;
     bar.set(v.clone());
-    frames(&sky, &mut bar, &mut start, 12)?;
+    frames(&sky, &mut bar, &mut start.board, 12)?;
     // Another window calls, and is answered.
     v.tasks[1].calls = true;
     bar.set(v.clone());
-    frames(&sky, &mut bar, &mut start, 10)?;
+    frames(&sky, &mut bar, &mut start.board, 10)?;
     let at = (0..W).find(|&x| bar.board.at(x, 20) == Some(On::Task(2))).unwrap_or(0) + 60;
     bar.over(Some((at, 20)));
-    frames(&sky, &mut bar, &mut start, 5)?;
+    frames(&sky, &mut bar, &mut start.board, 5)?;
     (v.tasks[0].active, v.tasks[1].active, v.tasks[1].calls) = (false, true, false);
     bar.set(v.clone());
-    frames(&sky, &mut bar, &mut start, 10)?;
+    frames(&sky, &mut bar, &mut start.board, 10)?;
     bar.over(None);
     v.open = true;
     bar.set(v.clone());
-    frames(&sky, &mut bar, &mut start, 12)?;
+    frames(&sky, &mut bar, &mut start.board, 12)?;
     for c in ["m", "u", "s"] {
         start.text(c);
-        frames(&sky, &mut bar, &mut start, 5)?;
+        frames(&sky, &mut bar, &mut start.board, 5)?;
     }
     assert!((0..PANEL.1).any(|y| matches!(start.board.at(60, y), Some(Pick::App(7)))));
-    frames(&sky, &mut bar, &mut start, 8)?;
+    frames(&sky, &mut bar, &mut start.board, 8)?;
     v.open = false;
     v.tasks[1].active = false;
     v.tasks.push(Task { active: true, ..task(4, "Music") });
     v.time = "10:42".into();
     bar.set(v);
-    frames(&sky, &mut bar, &mut start, 20)
+    frames(&sky, &mut bar, &mut start.board, 16)?;
+
+    // What starts with the system, and two of them that won't.
+    bar.set(View { open: true, ..bar.view().clone() });
+    start.clear();
+    frames(&sky, &mut bar, &mut start.board, 8)?;
+    let mut light = Light::new(PANEL.0, PANEL.1, 1.0, false, None);
+    let item = |name: &str, using, on| Item { name: name.into(), on, using };
+    let mut items =
+        vec![item("Screen Recorder", 1022, true), item("Meetings", 418, true), item("Mouse Driver", 166, true), item("Updater", 0, true), item("Game Store", 0, false), item("Music", 0, false)];
+    light.set(items.clone(), 0);
+    frames(&sky, &mut bar, &mut light.board, 14)?;
+    for n in 0..2 {
+        items[n].on = false;
+        light.set(items.clone(), n + 1);
+        frames(&sky, &mut bar, &mut light.board, 9)?;
+    }
+    frames(&sky, &mut bar, &mut light.board, 14)
 }

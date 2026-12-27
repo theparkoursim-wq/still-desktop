@@ -13,11 +13,14 @@ mod measure;
 #[cfg(windows)]
 mod programs;
 #[cfg(windows)]
+mod startup;
+#[cfg(windows)]
 mod tasks;
 
 const HELP: &str = "still-shell            try Still's bar, above the one Windows has
 still-shell --replace  use it in place of the one Windows has, until you quit
 still-shell --restore  show the bar of Windows again
+still-shell --startup  what starts with Windows, and the memory it uses now
 still-shell --measure  what the shell of Windows and Still cost on this computer
 ";
 
@@ -34,6 +37,10 @@ fn main() -> windows::core::Result<()> {
         }
         Some("--guard") => {
             guard::watch(args.get(1).and_then(|s| s.parse().ok()).unwrap_or(0), args.get(2).and_then(number).unwrap_or(0));
+            Ok(())
+        }
+        Some("--startup") => {
+            startup::print();
             Ok(())
         }
         Some("--measure") => {

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use still_core::{
     Board, Mask, Picture,
-    shell::{Bar, On, Pick, Start, Task, View},
+    shell::{Bar, Choice, Item, Light, On, Pick, Start, Task, View},
 };
 
 struct Dice(u64);
@@ -150,6 +150,30 @@ fn the_panel_draws_only_what_changed() {
             }
             same(&mut s.board, &format!("seed {seed} step {step}"));
         }
-        assert!(s.board.at(200, s.board.size().1 - 5) == Some(Pick::Swap));
+        assert!(s.board.at(20, s.board.size().1 - 5) == Some(Pick::Swap));
+    }
+}
+
+#[test]
+fn the_switches_draw_only_what_changed() {
+    for seed in 1..30u64 {
+        let mut r = Dice(seed * 15_485_863);
+        let mut l = Light::new(380, 110 + r.below(500), [1.0, 1.25, 1.5][r.below(3) as usize], seed % 2 == 0, Some(other));
+        let mut items: Vec<Item> = (0..r.below(30)).map(|i| Item { name: TITLES[i as usize % 6].into(), on: r.below(2) == 0, using: r.below(3000) as u64 }).collect();
+        for step in 0..60 {
+            match r.below(4) {
+                0 if !items.is_empty() => {
+                    let n = r.below(items.len() as i32) as usize;
+                    items[n].on ^= true;
+                }
+                1 => l.wheel(r.below(9) - 4),
+                2 => l.over(Some((r.below(380), r.below(600)))),
+                _ => l.over(None),
+            }
+            l.set(items.clone(), r.below(3) as usize);
+            same(&mut l.board, &format!("seed {seed} step {step}"));
+        }
+        let h = l.board.size().1;
+        assert_eq!((l.board.at(20, h - 5), l.board.at(370, h - 5)), (Some(Choice::Undo), Some(Choice::Back)));
     }
 }

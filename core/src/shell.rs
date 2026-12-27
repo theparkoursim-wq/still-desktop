@@ -184,6 +184,8 @@ pub enum Pick {
     App(usize),
     /// Change between trying Still and using it as the bar.
     Swap,
+    /// What starts with the system.
+    Light,
     Quit,
 }
 
@@ -241,6 +243,11 @@ impl Start {
     pub fn resize(&mut self, w: i32, h: i32, scale: f32, night: bool) {
         self.board.resize(w, h, scale, night);
         self.lay();
+    }
+
+    /// Something else was drawn over it.
+    pub fn redraw(&mut self) {
+        self.board.all();
     }
 
     /// The programs, in the order that `Pick::App` counts them.
@@ -369,15 +376,123 @@ impl Start {
                 ],
             });
         }
-        let quit = Rect::new((w - u(96)).max(0), h - u(FOOT), u(96).min(w), u(FOOT));
-        let swap = Rect::new(0, quit.y, quit.x, quit.h);
-        for (key, r, text) in [(Pick::Swap, swap, self.swap.as_str()), (Pick::Quit, quit, "Quit Still")] {
+        let foot = |from: i32, to: i32| Rect::new(from.max(0), h - u(FOOT), (to - from.max(0)).max(0), u(FOOT));
+        let (quit, light) = (w - u(92), w - u(92) - u(82));
+        for (key, r, text) in [(Pick::Swap, foot(0, light), self.swap.as_str()), (Pick::Light, foot(light, quit), "Lighten"), (Pick::Quit, foot(quit, w), "Quit Still")] {
             cells.push(Cell {
                 key,
                 rect: r,
                 ground: if self.over == Some(key) { Tone::Ground } else { Tone::Paper },
                 parts: vec![Part { at: Rect::new(r.x, r.y, r.w, u(1)), put: Put::Fill(Tone::Mark) }, words(Rect::new(r.x + u(16), r.y, r.w - u(18), r.h), text, 14.0, true, Tone::Ink)],
             });
+        }
+        self.board.show(cells);
+    }
+}
+
+/// A program that starts with the system.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Item {
+    pub name: String,
+    pub on: bool,
+    /// The memory it uses now, in MB.
+    pub using: u64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Choice {
+    Nothing,
+    Item(usize),
+    Undo,
+    Back,
+}
+
+/// The page with the switches.
+pub struct Light {
+    pub board: Board<Choice>,
+    items: Vec<Item>,
+    /// How many are not as they were.
+    changed: usize,
+    top: usize,
+    over: Option<Choice>,
+}
+
+impl Light {
+    pub fn new(w: i32, h: i32, scale: f32, night: bool, other: Option<Other>) -> Self {
+        let mut l = Self { board: Board::new(w, h, scale, night, Order::Rgb, other), items: Vec::new(), changed: 0, top: 0, over: None };
+        l.lay();
+        l
+    }
+
+    /// The items keep their places while the page is open, so that nothing moves under the pointer.
+    pub fn set(&mut self, items: Vec<Item>, changed: usize) {
+        (self.items, self.changed) = (items, changed);
+        self.wheel(0);
+    }
+
+    pub fn wheel(&mut self, by: i32) {
+        let most = self.items.len().saturating_sub(self.lines()) as i32;
+        self.top = (self.top as i32 + by).clamp(0, most) as usize;
+        self.lay();
+    }
+
+    pub fn over(&mut self, at: Option<(i32, i32)>) {
+        let now = at.and_then(|(x, y)| self.board.at(x, y));
+        if now != self.over {
+            self.over = now;
+            self.lay();
+        }
+    }
+
+    fn lines(&self) -> usize {
+        ((self.board.size().1 - self.board.u(HEAD) - self.board.u(FOOT)) / self.board.u(LINE).max(1)).max(0) as usize
+    }
+
+    fn lay(&mut self) {
+        let (w, h) = self.board.size();
+        let u = |n| self.board.u(n);
+        let ground = |key| if self.over == Some(key) { Tone::Ground } else { Tone::Paper };
+        let on = self.items.iter().filter(|i| i.on);
+        let about = format!("{} of {} on. They use {} MB now", on.clone().count(), self.items.len(), on.map(|i| i.using).sum::<u64>());
+        let line = |r: Rect| Part { at: r, put: Put::Fill(Tone::Mark) };
+        let mut cells = vec![Cell {
+            key: Choice::Nothing,
+            rect: Rect::new(0, 0, w, u(HEAD)),
+            ground: Tone::Paper,
+            parts: vec![
+                words(Rect::new(u(16), u(6), w - u(32), u(28)), "Starts with Windows", 20.0, true, Tone::Ink),
+                words(Rect::new(u(16), u(32), w - u(32), u(20)), &about, 14.0, false, Tone::Soft),
+                line(Rect::new(0, u(HEAD) - u(1), w, u(1))),
+            ],
+        }];
+        for (n, i) in self.items.iter().enumerate().skip(self.top).take(self.lines()) {
+            let r = Rect::new(0, u(HEAD) + u(LINE) * (n - self.top) as i32, w, u(LINE));
+            let knob = Rect::new(w - u(50), r.y + (r.h - u(18)) / 2, u(34), u(18));
+            let using = Rect::new(knob.x - u(84), r.y, u(72), r.h);
+            let dot = Rect::new(if i.on { knob.right() - u(15) } else { knob.x + u(3) }, knob.y + u(3), u(12), u(12));
+            let text = if i.using > 0 { format!("{} MB", i.using) } else { String::new() };
+            cells.push(Cell {
+                key: Choice::Item(n),
+                rect: r,
+                ground: ground(Choice::Item(n)),
+                parts: vec![
+                    words(Rect::new(u(16), r.y, (using.x - u(20)).max(0), r.h), &i.name, 16.0, false, if i.on { Tone::Ink } else { Tone::Soft }),
+                    Part { at: using, put: Put::Words { text, size: 14.0, bold: false, tone: Tone::Soft, right: true } },
+                    Part { at: knob, put: Put::Fill(if i.on { Tone::Ink } else { Tone::Mark }) },
+                    Part { at: dot, put: Put::Fill(Tone::Paper) },
+                ],
+            });
+        }
+        let back = (w - u(92)).max(0);
+        let undo = match self.changed {
+            0 => "Nothing changed".to_string(),
+            n => format!("Put {n} back as before"),
+        };
+        for (key, r, text, tone) in [
+            (Choice::Undo, Rect::new(0, h - u(FOOT), back, u(FOOT)), undo.as_str(), if self.changed == 0 { Tone::Soft } else { Tone::Ink }),
+            (Choice::Back, Rect::new(back, h - u(FOOT), w - back, u(FOOT)), "Back", Tone::Ink),
+        ] {
+            cells.push(Cell { key, rect: r, ground: ground(key), parts: vec![line(Rect::new(r.x, r.y, r.w, u(1))), words(Rect::new(r.x + u(16), r.y, r.w - u(18), r.h), text, 14.0, true, tone)] });
         }
         self.board.show(cells);
     }
